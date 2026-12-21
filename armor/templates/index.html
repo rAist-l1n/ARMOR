@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARMOR | Windows assessment</title>
+<style>{{ css|safe }}</style>
+<header><div class="wrap bar"><strong>{{ shield|safe }} ARMOR</strong><small>v{{ version }} &nbsp; / &nbsp; READ ONLY</small></div></header>
+<main class="wrap">
+<small>{{ 'DEMO / SYNTHETIC DATA' if demo else 'LOCAL / WINDOWS' }}</small>
+<section class="bar"><div><h1>Security assessment</h1>
+{% if data %}<p>{{ data.host }} &nbsp; · &nbsp; {{ data.time }} &nbsp; · &nbsp; {{ data.rows|length }} checks</p>
+{% else %}<p>Inspect protection, access and logging settings on one Windows workstation.</p>{% endif %}</div>
+{% if not report %}
+<form method="post" action="/scan">
+<input type="hidden" name="token" value="{{ token }}">
+{% if data %}<a href="/report">↓ Export HTML</a>{% endif %}
+<button>{{ 'Run again' if data else ('Run demo' if demo else 'Run audit') }}</button></form>
+{% endif %}</section>
+{% if not demo %}
+<aside>
+<strong>Standard privileges</strong> · Limited assessment mode
+<p>Some Windows settings may require administrator access. Keep this dashboard in a standard terminal.</p>
+{% if data and data.source_time %}<p>Supplement submitted at source time {{ data.source_time }} · {{ data.imported }}. User-supplied evidence is unverified.</p>{% endif %}
+{% if not report %}
+<details><summary>Add administrator readings</summary>
+<p>Run the reviewed collector with -Supplement in a separate administrator PowerShell window. Paste its single JSON line within five minutes. A new scan will fill missing BitLocker, Secure Boot and Logon readings. Run again clears the import.</p>
+<form method="post" action="/scan">
+<input type="hidden" name="token" value="{{ token }}">
+<textarea name="supplement" rows="3" maxlength="1000" required aria-label="Collector JSON" placeholder="Paste collector JSON here"></textarea>
+<button>Scan with readings</button>
+</form></details>
+{% endif %}
+</aside>
+{% endif %}
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if data %}
+<section class="coverage"><strong>Assessment coverage &nbsp; {{ '%g'|format(data.coverage) }}%</strong>
+<p>{{ data.covered }} of {{ data.rows|length }} checks returned evidence, including findings that need attention.</p>
+<progress aria-label="Assessment coverage" max="{{ data.rows|length }}" value="{{ data.covered }}"></progress></section>
+<div class="stats">{% for status in order %}<div class="{{ status }}">{{ status }}<b>{{ data.counts[status] }}</b></div>{% endfor %}</div>
+<div class="bar"><h2>Findings &amp; recommendations</h2>
+{% if not report %}<label>Filter <select><option>All</option>{% for status in order %}<option>{{ status }}</option>{% endfor %}</select></label>{% endif %}</div>
+<div class="list">
+{% for item in data.rows %}
+<article class="{{ item.status }}"><span>{{ item.status }}</span><div><strong>{{ item.title }}</strong>
+{% if item.action %}<p>{{ item.action }}</p>{% endif %}</div><code>{{ item.evidence }}</code></article>
+{% endfor %}</div><p hidden id="empty">No checks match this filter.</p>
+<p>High and Medium indicate deviations from ARMOR’s workstation targets. Review requires context. Unknown means evidence was insufficient. A pass applies only to the setting shown.</p>
+{% else %}
+<div class="start">{{ shield|safe }}<h2>Ready to assess</h2>
+<p>{{ 'Demo mode uses fictional readings. No Windows queries will run.' if demo else 'Allow up to 60 seconds. Unavailable settings appear as Unknown.' }}</p></div>
+{% endif %}
+<footer>ARMOR &nbsp; / &nbsp; rAist-l1n &nbsp; · &nbsp; Reports may contain computer and account names. Keep them private.</footer>
+</main>
+{% if not report %}<script src="/static/dashboard.js"></script>{% endif %}
+</html>
